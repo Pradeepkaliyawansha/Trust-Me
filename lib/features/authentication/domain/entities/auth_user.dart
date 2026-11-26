@@ -1,3 +1,4 @@
+import 'nic_status.dart';
 import 'user_role.dart';
 
 class AuthUser {
@@ -8,6 +9,9 @@ class AuthUser {
     required this.role,
     this.email,
     this.isVerified = false,
+    this.nicStatus = NicStatus.notSubmitted,
+    this.locale = 'en',
+    this.tenantId,
   });
 
   final String id;
@@ -15,5 +19,12 @@ class AuthUser {
   final String phone;
   final UserRole role;
   final String? email;
+
+  /// Phone number verified by OTP.
   final bool isVerified;
+  final NicStatus nicStatus;
+  final String locale;
+
+  /// Business / lender workspace this user owns (null for customers).
+  final String? tenantId;
 }

@@ -6,6 +6,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/network/network_providers.dart';
 import '../../../core/utils/validators.dart';
 import '../data/repositories/auth_repository_impl.dart';
+import '../domain/entities/auth_user.dart';
 import 'auth_state.dart';
 
 class AuthController extends Notifier<AuthState> {
@@ -45,6 +46,13 @@ class AuthController extends Notifier<AuthState> {
       state = state.copyWith(isSubmitting: false, error: e);
       return false;
     }
+  }
+
+  /// Called by flows that obtain a session themselves (OTP registration) and
+  /// by profile edits that return the refreshed user. The router redirect then
+  /// moves the user to their role home.
+  void setAuthenticated(AuthUser user) {
+    state = AuthState(status: AuthStatus.authenticated, user: user);
   }
 
   Future<void> logout() async {

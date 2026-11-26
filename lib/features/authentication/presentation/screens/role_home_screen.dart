@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/auth_controller.dart';
+import '../../domain/entities/nic_status.dart';
 import '../../domain/entities/user_role.dart';
 
-/// Role landing shell. The role dashboards (Phase 6) replace the body;
-/// Phase 1 only proves auth, role routing, localization and sign-out.
+/// Role landing shell. The role dashboards (Phase 6) replace the body.
 class RoleHomeScreen extends ConsumerWidget {
   const RoleHomeScreen({super.key, required this.role});
 
@@ -18,6 +20,9 @@ class RoleHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(authControllerProvider).user;
+    final needsNic = user != null &&
+        role != UserRole.administrator &&
+        user.nicStatus != NicStatus.verified;
 
     return Scaffold(
       appBar: AppBar(
@@ -31,6 +36,11 @@ class RoleHomeScreen extends ConsumerWidget {
               for (final (locale, name) in supportedLanguageOptions)
                 PopupMenuItem(value: locale, child: Text(name)),
             ],
+          ),
+          IconButton(
+            tooltip: l10n.profile,
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push(Routes.profile),
           ),
           IconButton(
             tooltip: l10n.signOut,
@@ -51,6 +61,19 @@ class RoleHomeScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (needsNic)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.badge_outlined),
+                  title: Text(l10n.verifyIdentity),
+                  subtitle: Text(user.nicStatus.label(l10n)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Routes.nic),
+                ),
+              ),
+            ),
           const Expanded(child: EmptyView()),
         ],
       ),
