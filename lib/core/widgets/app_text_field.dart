@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AppTextField extends StatefulWidget {
   const AppTextField({
@@ -12,6 +13,7 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.autofillHints,
     this.prefixIcon,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -23,6 +25,7 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
   final IconData? prefixIcon;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -38,6 +41,7 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
+      inputFormatters: widget.inputFormatters,
       obscureText: _obscure,
       enableSuggestions: !widget.isPassword,
       autocorrect: !widget.isPassword,
