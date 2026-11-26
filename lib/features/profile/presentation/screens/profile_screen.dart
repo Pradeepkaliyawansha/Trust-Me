@@ -57,7 +57,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _changeLanguage(Locale locale) async {
-    await ref.read(localeControllerProvider.notifier).setLocale(locale);
+    ref.read(localeControllerProvider.notifier).setLocale(locale);
     // Best effort: the server uses this for SMS/notification language.
     await ref
         .read(profileControllerProvider.notifier)
@@ -68,7 +68,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(authControllerProvider).user;
-    final saving = ref.watch(profileControllerProvider.select((s) => s.isSubmitting));
+    final saving =
+        ref.watch(profileControllerProvider.select((s) => s.isSubmitting));
     if (user == null) return const Scaffold(body: LoadingView());
 
     return Scaffold(
@@ -99,7 +100,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           label: l10n.fullName,
                           prefixIcon: Icons.person_outline,
                           textInputAction: TextInputAction.next,
-                          validator: (v) => Validators.fullName(v).message(l10n),
+                          validator: (v) =>
+                              Validators.fullName(v).message(l10n),
                         ),
                         const SizedBox(height: 16),
                         AppTextField(
@@ -107,7 +109,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           label: l10n.emailOptional,
                           prefixIcon: Icons.email_outlined,
                           keyboardType: TextInputType.emailAddress,
-                          validator: (v) => Validators.optionalEmail(v).message(l10n),
+                          validator: (v) =>
+                              Validators.optionalEmail(v).message(l10n),
                         ),
                         const SizedBox(height: 16),
                         PrimaryButton(
@@ -119,7 +122,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(l10n.language, style: Theme.of(context).textTheme.titleMedium),
+                  Text(l10n.language,
+                      style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -127,8 +131,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       for (final (locale, name) in supportedLanguageOptions)
                         ChoiceChip(
                           label: Text(name),
-                          selected: Localizations.localeOf(context).languageCode ==
-                              locale.languageCode,
+                          selected:
+                              Localizations.localeOf(context).languageCode ==
+                                  locale.languageCode,
                           onSelected: (_) => _changeLanguage(locale),
                         ),
                     ],
@@ -155,7 +160,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   OutlinedButton.icon(
                     icon: const Icon(Icons.logout),
                     label: Text(l10n.signOut),
-                    onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+                    onPressed: () =>
+                        ref.read(authControllerProvider.notifier).logout(),
                   ),
                 ],
               ),
