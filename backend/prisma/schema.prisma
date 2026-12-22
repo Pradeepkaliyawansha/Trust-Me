@@ -1,0 +1,261 @@
+// Phase 1-2 models only. Credit, loan, ledger and agreement models
+// (see docs/ER_DIAGRAM.md) arrive as new migrations in Phases 3-4.
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client" // no native query engine; uses the pg driver adapter
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUSINESS_OWNER
+  MONEY_LENDER
+  CUSTOMER
+  ADMIN
+}
+
+enum NicStatus {
+  NOT_SUBMITTED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum TenantType {
+  BUSINESS
+  LENDER
+}
+
+enum TenantRole {
+  OWNER
+  EMPLOYEE
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  fullName     String
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String
+  role         Role
+  locale       String    @default("en")
+  isVerified   Boolean   @default(false)
+  nicNumber    String?   @unique
+  nicStatus    NicStatus @default(NOT_SUBMITTED)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  refreshTokens RefreshToken[]
+  otpCodes      OtpCode[]
+  memberships   TenantMember[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  familyId  String    @db.Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model OtpCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  purpose    String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+}
+
+model Tenant {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String
+  type      TenantType
+  createdAt DateTime       @default(now())
+  members      TenantMember[]
+  customers    Customer[]
+  vehicles     Vehicle[]
+  subscription Subscription?
+}
+
+model TenantMember {
+  id       String     @id @default(uuid()) @db.Uuid
+  tenantId String     @db.Uuid
+  userId   String     @db.Uuid
+  role     TenantRole
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+}
+
+enum AccountType {
+  CREDIT
+  LOAN
+  RENTAL
+}
+
+model Customer {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @db.Uuid
+  name        String
+  phone       String
+  address     String?
+  creditLimit Decimal?  @db.Decimal(14, 2)
+  createdAt   DateTime  @default(now())
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  accounts    Account[]
+  bookings    Booking[]
+
+  @@unique([tenantId, phone])
+  @@index([phone])
+}
+
+model Account {
+  id           String        @id @default(uuid()) @db.Uuid
+  tenantId     String        @db.Uuid
+  customerId   String        @db.Uuid
+  type         AccountType
+  status       String        @default("ACTIVE") // PENDING_AGREEMENT | ACTIVE
+  principal    Decimal       @default(0) @db.Decimal(14, 2)
+  interestRate Decimal       @default(0) @db.Decimal(5, 2) // flat % over the whole term
+  createdAt    DateTime      @default(now())
+  customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  entries      LedgerEntry[]
+  installments Installment[]
+  agreement    Agreement?
+  disputes     Dispute[]
+
+  @@index([tenantId])
+}
+
+/// Append-only (enforced by a database trigger). Positive amounts increase debt.
+model LedgerEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @db.Uuid
+  accountId      String   @db.Uuid
+  type           String // CHARGE | INTEREST | PAYMENT | REVERSAL
+  amount         Decimal  @db.Decimal(14, 2)
+  note           String?
+  idempotencyKey String
+  reversesId     String?  @unique @db.Uuid
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now())
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([accountId])
+}
+
+model Installment {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @db.Uuid
+  seq       Int
+  dueDate   DateTime @db.Date
+  amount    Decimal  @db.Decimal(14, 2)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, seq])
+}
+
+model Agreement {
+  id        String             @id @default(uuid()) @db.Uuid
+  accountId String             @unique @db.Uuid
+  account   Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  versions  AgreementVersion[]
+}
+
+model AgreementVersion {
+  id          String      @id @default(uuid()) @db.Uuid
+  agreementId String      @db.Uuid
+  version     Int
+  content     String
+  sha256      String
+  createdAt   DateTime    @default(now())
+  agreement   Agreement   @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  signatures  Signature[]
+
+  @@unique([agreementId, version])
+}
+
+model Signature {
+  id        String           @id @default(uuid()) @db.Uuid
+  versionId String           @db.Uuid
+  userId    String           @db.Uuid
+  party     String // PROVIDER | CUSTOMER
+  imagePng  String
+  signedAt  DateTime         @default(now())
+  version   AgreementVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, party])
+}
+
+model Dispute {
+  id         String   @id @default(uuid()) @db.Uuid
+  accountId  String   @db.Uuid
+  raisedById String   @db.Uuid
+  reason     String
+  status     String   @default("OPEN") // OPEN | RESOLVED | REJECTED
+  resolution String?
+  createdAt  DateTime @default(now())
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String
+  dedupeKey String    @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Subscription {
+  tenantId  String   @id @db.Uuid
+  plan      String
+  expiresAt DateTime
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Vehicle {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @db.Uuid
+  regNo     String
+  model     String
+  dailyRate Decimal   @db.Decimal(14, 2)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+
+  @@unique([tenantId, regNo])
+}
+
+model Booking {
+  id         String   @id @default(uuid()) @db.Uuid
+  vehicleId  String   @db.Uuid
+  customerId String   @db.Uuid
+  accountId  String   @unique @db.Uuid
+  startDate  DateTime @db.Date
+  endDate    DateTime @db.Date
+  status     String   @default("BOOKED") // BOOKED | ACTIVE | RETURNED | CANCELLED
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
