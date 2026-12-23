@@ -38,13 +38,13 @@ class HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     Widget tile(IconData icon, String label, VoidCallback onTap) => Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
-      ),
-    );
+          child: ListTile(
+            leading: Icon(icon),
+            title: Text(label),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onTap,
+          ),
+        );
     final mine = ref.watch(apiGetProvider('/my/accounts')).valueOrNull;
     final staff = user.tenantId != null;
     return RefreshIndicator(
@@ -81,6 +81,11 @@ class HomeBody extends ConsumerWidget {
             Icons.flag_outlined,
             l10n.disputes,
             () => context.push(Routes.disputes),
+          ),
+          tile(
+            Icons.settings_outlined,
+            l10n.settings,
+            () => context.push(Routes.settings),
           ),
           if (mine != null)
             ...accountCards(context, mine as List, staff: false),

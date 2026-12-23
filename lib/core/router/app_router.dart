@@ -14,6 +14,14 @@ import '../../features/registration/presentation/screens/forgot_password_screen.
 import '../../features/registration/presentation/screens/otp_screen.dart';
 import '../../features/registration/presentation/screens/register_screen.dart';
 import '../../features/registration/presentation/screens/reset_password_screen.dart';
+import '../../features/agreements/presentation/agreement_screen.dart';
+import '../../features/business/presentation/rentals_screen.dart';
+import '../../features/customers/presentation/customer_accounts_screen.dart';
+import '../../features/customers/presentation/customers_screen.dart';
+import '../../features/disputes/presentation/disputes_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/payments/presentation/account_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import 'route_names.dart';
 
 String homeRouteFor(UserRole role) => switch (role) {
@@ -50,7 +58,7 @@ String? authRedirect(AuthState auth, String location) {
         Routes.lender,
         Routes.customer,
         Routes.admin,
-      }.any(location.startsWith);
+      }.any((area) => location == area || location.startsWith('$area/'));
       if (inRoleArea && !location.startsWith(home)) return home;
       return null;
   }
@@ -87,6 +95,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen()),
       GoRoute(path: Routes.nic, builder: (_, __) => const NicScreen()),
+      GoRoute(
+          path: Routes.customers, builder: (_, __) => const CustomersScreen()),
+      GoRoute(path: Routes.rentals, builder: (_, __) => const RentalsScreen()),
+      GoRoute(
+          path: Routes.notifications,
+          builder: (_, __) => const NotificationsScreen()),
+      GoRoute(
+          path: Routes.disputes, builder: (_, __) => const DisputesScreen()),
+      GoRoute(
+          path: Routes.settings, builder: (_, __) => const SettingsScreen()),
+      GoRoute(
+        path: '${Routes.customers}/:id',
+        builder: (_, state) =>
+            CustomerAccountsScreen(customerId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/accounts/:id',
+        builder: (_, state) => AccountScreen(
+          accountId: state.pathParameters['id']!,
+          staff: state.uri.queryParameters['staff'] == 'true',
+        ),
+      ),
+      GoRoute(
+        path: '/accounts/:id/agreement',
+        builder: (_, state) => AgreementScreen(
+          accountId: state.pathParameters['id']!,
+          staff: state.uri.queryParameters['staff'] == 'true',
+        ),
+      ),
       GoRoute(
         path: Routes.business,
         builder: (_, __) => const RoleHomeScreen(role: UserRole.businessOwner),

@@ -15,6 +15,18 @@ class Routes {
   static const customer = '/customer';
   static const admin = '/admin';
 
+  static const customers = '/customers';
+  static const rentals = '/rentals';
+  static const notifications = '/notifications';
+  static const disputes = '/disputes';
+  static const settings = '/settings';
+
+  static String customerAccounts(String id) => '$customers/$id';
+  static String account(String id, {required bool staff}) =>
+      '/accounts/$id?staff=$staff';
+  static String agreement(String id, {required bool staff}) =>
+      '/accounts/$id/agreement?staff=$staff';
+
   static String otpLocation(String phone) =>
       '$otp?phone=${Uri.encodeQueryComponent(phone)}';
 
